@@ -432,99 +432,7 @@
                 </div>
             </section>
 
-            <!-- NÂNG CAO -->
-            <section class="advanced-card">
-                <button type="button" class="advanced-header" id="advancedToggle" aria-expanded="false">
-                    <div>
-                        <span class="advanced-icon">⚙</span>
-                        <strong>NÂNG CAO – Tài liệu nguồn & tạo phiếu bằng AI</strong>
-                    </div>
-                    <span class="advanced-arrow">▼</span>
-                </button>
-
-                <div id="advancedContent" class="advanced-content hidden">
-                    <div class="advanced-section">
-                        <h3>1. Tài liệu nguồn</h3>
-                        <p class="description">Tài liệu nguồn chỉ được đưa vào prompt khi sử dụng chức năng AI API. Ở chế độ tạo prompt thông thường, tài liệu không được chèn vào, giúp prompt ngắn gọn.</p>
-
-                        <div class="upload-area">
-                            <label class="upload-label" for="sourceFiles">
-                                <strong>📎 Tải tài liệu nguồn</strong>
-                                <span>TXT, MD, PDF, DOCX...</span>
-                            </label>
-                            <input type="file" id="sourceFiles" multiple accept=".txt,.md,.pdf,.doc,.docx" hidden>
-                        </div>
-
-                        <div id="sourceWarning" class="source-warning normal">Chưa có tài liệu nguồn.</div>
-                        <div id="sourceFileList" class="file-list">Chưa có tài liệu.</div>
-
-                        <div class="sub-section">
-                            <h3>Cách sử dụng tài liệu</h3>
-                            <div class="radio-group">
-                                <label>
-                                    <input type="radio" name="sourceMode" value="reference" checked>
-                                    <span>
-                                        <strong>Tham khảo</strong>
-                                        <small>AI dùng tài liệu để hiểu nội dung và phạm vi kiến thức.</small>
-                                    </span>
-                                </label>
-                                <label>
-                                    <input type="radio" name="sourceMode" value="strict">
-                                    <span>
-                                        <strong>Bám sát tài liệu</strong>
-                                        <small>Ưu tiên nội dung trong tài liệu, hạn chế mở rộng.</small>
-                                    </span>
-                                </label>
-                                <label>
-                                    <input type="radio" name="sourceMode" value="only">
-                                    <span>
-                                        <strong>Chỉ sử dụng tài liệu</strong>
-                                        <small>Không sử dụng kiến thức bên ngoài nếu tài liệu không cung cấp.</small>
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="advanced-section">
-                        <h3>2. Kết nối AI bằng API Key</h3>
-                        <p class="description">Dành cho giáo viên hiểu biết kỹ thuật và muốn tạo phiếu trực tiếp từ ứng dụng.</p>
-
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label for="aiProvider">AI Provider</label>
-                                <select id="aiProvider">
-                                    <option value="openai">OpenAI</option>
-                                    <option value="gemini">Google Gemini</option>
-                                </select>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="aiModel">Model</label>
-                                <input type="text" id="aiModel" value="gpt-5" placeholder="Tên model AI">
-                            </div>
-
-                            <div class="form-group full-width">
-                                <label for="apiKey">API Key</label>
-                                <input type="password" id="apiKey" autocomplete="off" placeholder="Nhập API Key của bạn...">
-                            </div>
-                        </div>
-
-                        <div class="advanced-action">
-                            <button type="button" class="button ai-button large" id="generateAIButton">✨ TẠO PHIẾU BẰNG AI</button>
-                            <p>Ứng dụng sẽ tạo prompt, bổ sung tài liệu nguồn và gửi yêu cầu tới AI.</p>
-                        </div>
-
-                        <div id="aiResultSection" class="ai-result hidden">
-                            <h3>Phiếu bài tập do AI tạo</h3>
-                            <div id="aiResult" class="ai-result-content"></div>
-                            <div class="result-actions">
-                                <button type="button" class="button primary" id="copyAIResultBtn">📋 Sao chép phiếu</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            
         </div>
 
         <!-- =================================================================
@@ -937,7 +845,114 @@
 
 
 </div>
+		
+		<div>
+		<!-- NÂNG CAO -->
+            <section class="advanced-card">
+                <button type="button" class="advanced-header" id="advancedToggle" aria-expanded="false">
+                    <div>
+                        <span class="advanced-icon">⚙</span>
+                        <strong>NÂNG CAO – Tài liệu nguồn & tạo phiếu bằng AI</strong>
+                    </div>
+                    <span class="advanced-arrow">▼</span>
+                </button>
 
+                <div id="advancedContent" class="advanced-content hidden">
+                    <div class="advanced-section">
+                        <h3>1. Tài liệu nguồn</h3>
+                        <p class="description">Tài liệu nguồn chỉ được đưa vào prompt khi sử dụng chức năng AI API. Ở chế độ tạo prompt thông thường, tài liệu không được chèn vào, giúp prompt ngắn gọn.</p>
+
+                        <div class="upload-area">
+                            <label class="upload-label" for="sourceFiles">
+                                <strong>📎 Tải tài liệu nguồn</strong>
+                                <span>TXT, MD, PDF, DOCX...</span>
+                            </label>
+                            <input type="file" id="sourceFiles" multiple accept=".txt,.md,.pdf,.doc,.docx" hidden>
+                        </div>
+
+                        <div id="sourceWarning" class="source-warning normal">Chưa có tài liệu nguồn.</div>
+                        <div id="sourceFileList" class="file-list">Chưa có tài liệu.</div>
+						<div class="pasted-source-box" style="margin-top: 12px;">
+							<label for="pastedSourceText" style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px; color: var(--text);">
+								✍️ Hoặc dán trực tiếp nội dung / đoạn trích tài liệu:
+							</label>
+							<textarea 
+								id="pastedSourceText" 
+								rows="4" 
+								placeholder="Dán văn bản hoặc một phần nội dung tài liệu vào đây (không cần tải cả tệp)..."
+								style="width: 100%; padding: 10px; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; resize: vertical;"
+							></textarea>
+						</div>
+
+
+                        <div class="sub-section">
+                            <h3>Cách sử dụng tài liệu</h3>
+                            <div class="radio-group">
+                                <label>
+                                    <input type="radio" name="sourceMode" value="reference" checked>
+                                    <span>
+                                        <strong>Tham khảo</strong>
+                                        <small>AI dùng tài liệu để hiểu nội dung và phạm vi kiến thức.</small>
+                                    </span>
+                                </label>
+                                <label>
+                                    <input type="radio" name="sourceMode" value="strict">
+                                    <span>
+                                        <strong>Bám sát tài liệu</strong>
+                                        <small>Ưu tiên nội dung trong tài liệu, hạn chế mở rộng.</small>
+                                    </span>
+                                </label>
+                                <label>
+                                    <input type="radio" name="sourceMode" value="only">
+                                    <span>
+                                        <strong>Chỉ sử dụng tài liệu</strong>
+                                        <small>Không sử dụng kiến thức bên ngoài nếu tài liệu không cung cấp.</small>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="advanced-section">
+                        <h3>2. Kết nối AI bằng API Key</h3>
+                        <p class="description">Dành cho giáo viên hiểu biết kỹ thuật và muốn tạo phiếu trực tiếp từ ứng dụng.</p>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="aiProvider">AI Provider</label>
+                                <select id="aiProvider">
+                                    <option value="openai">OpenAI</option>
+                                    <option value="gemini">Google Gemini</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="aiModel">Model</label>
+                                <input type="text" id="aiModel" value="gpt-5" placeholder="Tên model AI">
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label for="apiKey">API Key</label>
+                                <input type="password" id="apiKey" autocomplete="off" placeholder="Nhập API Key của bạn...">
+                            </div>
+                        </div>
+
+                        <div class="advanced-action">
+                            <button type="button" class="button ai-button large" id="generateAIButton">✨ TẠO PHIẾU BẰNG AI</button>
+                            <p>Ứng dụng sẽ tạo prompt, bổ sung tài liệu nguồn và gửi yêu cầu tới AI.</p>
+                        </div>
+
+                        <div id="aiResultSection" class="ai-result hidden">
+                            <h3>Phiếu bài tập do AI tạo</h3>
+                            <div id="aiResult" class="ai-result-content"></div>
+                            <div class="result-actions">
+                                <button type="button" class="button primary" id="copyAIResultBtn">📋 Sao chép phiếu</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+		</div>
 
     </main>
 
