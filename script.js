@@ -400,11 +400,6 @@ function importTab1Config(event) {
 ========================================================= */
 
 
-document.addEventListener('DOMContentLoaded', () => {
-    initApp();
-    setupEventListeners();
-    calculateMatrixTotals();
-});
 
 document.addEventListener('DOMContentLoaded', () => {
     initApp();
@@ -1101,10 +1096,11 @@ document.getElementById('importTab1ConfigFile')
 
     // Toggle Advanced Section
     document.getElementById('advancedToggle')?.addEventListener('click', function () {
-        this.classList.toggle('open');
-        const content = document.getElementById('advancedContent');
-        if (content) content.classList.toggle('hidden');
-    });
+		const isOpen = this.classList.toggle('open');
+		this.setAttribute('aria-expanded', isOpen);
+		const content = document.getElementById('advancedContent');
+		if (content) content.classList.toggle('hidden');
+	});
 }
 
 function showToast(msg) {
@@ -1197,3 +1193,347 @@ function attachSmartPasteListeners() {
         });
     });
 }
+
+// Biến lưu trữ file upload toàn cục cho phần Nâng cao
+let advancedUploadedFiles = [];
+
+/**
+ * 1. Khởi tạo & Gắn sự kiện cho phần Nâng cao (Tài liệu nguồn & API AI)
+ */
+function setupAdvancedAIListeners() {
+    const fileInput = document.getElementById('sourceFiles');
+    const pastedTextarea = document.getElementById('pastedSourceText');
+    const aiButton = document.getElementById('generateAIButton');
+    const copyResultBtn = document.getElementById('copyAIResultBtn');
+
+    // Lắng nghe chọn file upload
+    fileInput?.addEventListener('change', handleAdvancedSourceFilesSelect);
+
+    // Lắng nghe khi dán/nhập văn bản trực tiếp
+    pastedTextarea?.addEventListener('input', updateAdvancedSourceWarning);
+
+    // Lắng nghe bấm nút Tạo phiếu bằng AI
+    aiButton?.addEventListener('click', handleGenerateAIRequest);
+
+    // Lắng nghe bấm nút Sao chép kết quả AI
+    copyResultBtn?.addEventListener('click', handleCopyAIResult);
+
+    // Cập nhật cảnh báo ban đầu
+    updateAdvancedSourceWarning();
+}
+
+/**
+ * 2. Xử lý khi chọn file tài liệu nguồn
+ */
+function handleAdvancedSourceFilesSelect(event) {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+
+    files.forEach(file => {
+        // Tránh trùng tên file
+        if (!advancedUploadedFiles.some(f => f.name === file.name)) {
+            advancedUploadedFiles.push(file);
+        }
+    });
+
+    renderAdvancedFileList();
+    updateAdvancedSourceWarning();
+    event.target.value = ''; // Reset input file để chọn lại cùng file nếu muốn
+}
+
+/**
+ * 3. Hiển thị danh sách file tài liệu đã tải lên
+ */
+function renderAdvancedFileList() {
+    const listContainer = document.getElementById('sourceFileList');
+    if (!listContainer) return;
+
+    if (advancedUploadedFiles.length === 0) {
+        listContainer.innerHTML = '<div style="font-size:12px; color:var(--text-light);">Chưa có tệp tải lên.</div>';
+        return;
+    }
+
+    listContainer.innerHTML = '';
+    advancedUploadedFiles.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.innerHTML = `
+            <span class="file-item-name">📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)</span>
+            <button type="button" class="file-item-remove" title="Xóa file" onclick="removeAdvancedSourceFile(${index})">✕</button>
+        `;
+        listContainer.appendChild(item);
+    });
+}
+
+/**
+ * 4. Xóa file khỏi danh sách
+ */
+function removeAdvancedSourceFile(index) {
+    if (index >= 0 && index < advancedUploadedFiles.length) {
+        advancedUploadedFiles.splice(index, 1);
+        renderAdvancedFileList();
+        updateAdvancedSourceWarning();
+    }
+}
+
+/**
+ * 5. Cập nhật thông báo trạng thái tài liệu nguồn (Bao gồm cả File và Text dán)
+ */
+function updateAdvancedSourceWarning() {
+    const warningEl = document.getElementById('sourceWarning');
+    const pastedText = document.getElementById('pastedSourceText')?.value.trim() || '';
+    if (!warningEl) return;
+
+    const hasFiles = advancedUploadedFiles.length > 0;
+    const hasPasted = pastedText.length > 0;
+
+    if (!hasFiles && !hasPasted) {
+        warningEl.className = 'source-warning normal';
+        warningEl.textContent = 'Chưa có tài liệu nguồn (chưa tải tệp và chưa dán văn bản). AI sẽ tạo câu hỏi dựa trên kiến thức chung.';
+    } else {
+        warningEl.className = 'source-warning warning';
+        let parts = [];
+        if (hasFiles) parts.push(`${advancedUploadedFiles.length} tệp tài liệu`);
+        if (hasPasted) parts.push(`1 đoạn trích văn bản (${pastedText.length} ký tự)`);
+        
+        warningEl.textContent = `Đã ghi nhận: ${parts.join(' và ')}. Nội dung này sẽ được tổng hợp gửi kèm vào Prompt cho AI.`;
+    }
+}
+
+/**
+ * 6. Đọc nội dung văn bản từ các file TXT/MD/CSV/JSON
+ */
+function readSingleFileAsText(file) {
+    return new Promise((resolve) => {
+        const fileName = file.name.toLowerCase();
+        const validTextExtensions = ['.txt', '.md', '.json', '.csv'];
+        const isValidText = validTextExtensions.some(ext => fileName.endsWith(ext));
+
+        if (!isValidText) {
+            resolve(`--- TÀI LIỆU: ${file.name} (File nhị phân ${fileName.split('.').pop().toUpperCase()} - Vui lòng copy/dán văn bản trực tiếp vào khung trích dẫn) ---\n`);
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(`--- TÀI LIỆU: ${file.name} ---\n${e.target.result}\n`);
+        reader.onerror = () => resolve(`--- TÀI LIỆU: ${file.name} (Không thể đọc nội dung) ---\n`);
+        reader.readAsText(file, 'UTF-8');
+    });
+}
+
+
+/**
+ * 7. Tổng hợp toàn bộ tài liệu nguồn (File + Văn bản dán trực tiếp)
+ */
+async function collectAllSourceContents() {
+    let sourceTexts = [];
+
+    // A. Lấy văn bản dán trực tiếp (nếu có)
+    const pastedText = document.getElementById('pastedSourceText')?.value.trim();
+    if (pastedText) {
+        sourceTexts.push(`--- ĐOẠN TRÍCH TÀI LIỆU (DÁN TRỰC TIẾP) ---\n${pastedText}\n`);
+    }
+
+    // B. Đọc các tệp tải lên
+    if (advancedUploadedFiles.length > 0) {
+        for (const file of advancedUploadedFiles) {
+            const content = await readSingleFileAsText(file);
+            sourceTexts.push(content);
+        }
+    }
+
+    return sourceTexts.join('\n');
+}
+
+/**
+ * 8. Xử lý chính khi bấm "✨ TẠO PHIẾU BẰNG AI"
+ */
+async function handleGenerateAIRequest() {
+    const apiKey = document.getElementById('apiKey')?.value.trim();
+    const provider = document.getElementById('aiProvider')?.value || 'openai';
+    const model = document.getElementById('aiModel')?.value.trim() || (provider === 'gemini' ? 'gemini-1.5-flash' : 'gpt-4o');
+
+    if (!apiKey) {
+        showToast('Vui lòng nhập API Key để sử dụng tính năng này!');
+        document.getElementById('apiKey')?.focus();
+        return;
+    }
+
+    // Lấy Prompt theo Tab đang mở
+    let basePrompt = '';
+    const activeTab = state.activeTab || 'no-matrix';
+
+    if (activeTab === 'no-matrix') {
+        basePrompt = document.getElementById('generatedPrompt')?.value.trim();
+        if (!basePrompt) {
+            generateNoMatrixPrompt();
+            basePrompt = document.getElementById('generatedPrompt')?.value.trim();
+        }
+    } else if (activeTab === 'with-matrix') {
+        basePrompt = document.getElementById('generatedMatrixPrompt')?.value.trim();
+        if (!basePrompt) {
+            generateMatrixPrompt();
+            basePrompt = document.getElementById('generatedMatrixPrompt')?.value.trim();
+        }
+    } else if (activeTab === 'generate-matrix') {
+        basePrompt = document.getElementById('generatedBuildMatrixPrompt')?.value.trim();
+        if (!basePrompt) {
+            generateBuildMatrixPrompt();
+            basePrompt = document.getElementById('generatedBuildMatrixPrompt')?.value.trim();
+        }
+    }
+
+    if (!basePrompt) {
+        showToast('Chưa có thông tin Prompt! Vui lòng bấm Tạo Prompt trước.');
+        return;
+    }
+
+    // Xóa kết quả cũ & chuẩn bị UI
+    const resultSection = document.getElementById('aiResultSection');
+    const resultContent = document.getElementById('aiResult');
+    if (resultSection) resultSection.classList.add('hidden');
+    if (resultContent) resultContent.textContent = '';
+
+    // Tổng hợp tài liệu
+    const combinedSources = await collectAllSourceContents();
+    const modeEl = document.querySelector('input[name="sourceMode"]:checked');
+    const sourceMode = modeEl ? modeEl.value : 'reference';
+
+    let finalPrompt = basePrompt;
+    if (combinedSources) {
+        let modeInstruction = '';
+        if (sourceMode === 'strict') {
+            modeInstruction = '\n\n[YÊU CẦU BÁM SÁT TÀI LIỆU NGUỒN]: Yêu cầu bám sát các tài liệu đính kèm bên dưới, hạn chế mở rộng ngoài phạm vi.';
+        } else if (sourceMode === 'only') {
+            modeInstruction = '\n\n[YÊU CẦU CHỈ SỬ DỤNG TÀI LIỆU NGUỒN]: CHỈ sử dụng kiến thức có trong tài liệu đính kèm bên dưới. Không sử dụng thông tin bên ngoài.';
+        } else {
+            modeInstruction = '\n\n[TÀI LIỆU NGUỒN THAM KHẢO]: Hãy tham khảo các tài liệu đính kèm bên dưới để nắm phạm vi kiến thức.';
+        }
+        finalPrompt += `${modeInstruction}\n\n=== DANH SÁCH TÀI LIỆU NGUỒN ĐÍNH KÈM ===\n${combinedSources}`;
+    }
+
+    // Đổi trạng thái nút
+    const aiButton = document.getElementById('generateAIButton');
+    const originalText = aiButton ? aiButton.innerHTML : '✨ TẠO PHIẾU BẰNG AI';
+    if (aiButton) {
+        aiButton.disabled = true;
+        aiButton.innerHTML = '⏳ Đang kết nối AI...';
+    }
+
+    showToast('Đang gửi yêu cầu đến AI API, vui lòng đợi...');
+
+    try {
+        let aiResultText = '';
+        if (provider === 'gemini') {
+            aiResultText = await callGeminiAPI(apiKey, model, finalPrompt);
+        } else {
+            aiResultText = await callOpenAIAPI(apiKey, model, finalPrompt);
+        }
+
+        if (resultSection && resultContent) {
+            resultContent.textContent = aiResultText;
+            resultSection.classList.remove('hidden');
+            resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        showToast('Đã tạo phiếu bằng AI thành công!');
+    } catch (error) {
+        console.error('Lỗi khi gọi AI API:', error);
+        showToast(`Lỗi AI: ${error.message}`);
+        if (resultContent && resultSection) {
+            resultContent.textContent = `❌ Đã xảy ra lỗi:\n${error.message}\n\nVui lòng kiểm tra lại API Key, kết nối mạng hoặc tên Model.`;
+            resultSection.classList.remove('hidden');
+        }
+    } finally {
+        if (aiButton) {
+            aiButton.disabled = false;
+            aiButton.innerHTML = originalText;
+        }
+    }
+}
+
+
+/**
+ * 9. Gọi Google Gemini API
+ */
+async function callGeminiAPI(apiKey, model, promptText) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`;
+    
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }]
+        })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error?.message || 'Không thể kết nối Gemini API');
+    }
+
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Không nhận được phản hồi từ Gemini.';
+}
+
+/**
+ * 10. Gọi OpenAI API
+ */
+async function callOpenAIAPI(apiKey, model, promptText) {
+    const url = 'https://api.openai.com/v1/chat/completions';
+
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            model: model || 'gpt-4o',
+            messages: [{ role: 'user', content: promptText }]
+        })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error?.message || 'Không thể kết nối OpenAI API');
+    }
+
+    return data.choices?.[0]?.message?.content || 'Không nhận được phản hồi từ OpenAI.';
+}
+
+/**
+ * 11. Sao chép kết quả do AI tạo
+ */
+function handleCopyAIResult() {
+    const resultContent = document.getElementById('aiResult')?.textContent;
+    if (resultContent) {
+        navigator.clipboard.writeText(resultContent)
+            .then(() => showToast('Đã sao chép phiếu bài tập vào khay nhớ tạm!'))
+            .catch(() => showToast('Lỗi khi sao chép!'));
+    }
+}
+
+
+/* =========================================================
+   CẬP NHẬT HOÀN THIỆN LUỒNG GENERATE AI BUTTON
+   ========================================================= */
+
+// 1. Tự động đổi Model mặc định khi thay đổi Provider
+document.getElementById('aiProvider')?.addEventListener('change', (e) => {
+    const provider = e.target.value;
+    const modelInput = document.getElementById('aiModel');
+    if (!modelInput) return;
+    
+    if (provider === 'gemini') {
+        modelInput.value = 'gemini-1.5-flash';
+    } else {
+        modelInput.value = 'gpt-4o';
+    }
+});
+
+const originalSetupEventListeners = setupEventListeners;
+setupEventListeners = function() {
+    if (typeof originalSetupEventListeners === 'function') {
+        originalSetupEventListeners();
+    }
+    setupAdvancedAIListeners(); // Kích hoạt toàn bộ sự kiện phần Nâng cao & AI
+};
