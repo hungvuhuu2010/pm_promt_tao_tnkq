@@ -551,27 +551,34 @@ function updateNoMatrixTotals() {
     const totals = {};
 
     questionTypes.forEach(type => {
-        const enabled =
-            document.getElementById(type.enable)?.checked ?? true;
+		const checkbox = document.getElementById(type.enable);
+		const enabled = checkbox?.checked ?? true;
 
-        totals[type.key] = {};
+		// Bật/tắt trạng thái làm mờ & khóa nhập trên giao diện
+		const tr = checkbox?.closest('tr');
+		if (tr) {
+			tr.classList.toggle('disabled', !enabled);
+		}
 
-        levels.forEach(level => {
-            totals[type.key][level] = enabled
-                ? getVal(`${type.key}${level}`)
-                : 0;
-        });
+		totals[type.key] = {};
 
-        totals[type.key].total = levels.reduce(
-            (sum, level) => sum + totals[type.key][level],
-            0
-        );
+		levels.forEach(level => {
+			totals[type.key][level] = enabled
+				? getVal(`${type.key}${level}`)
+				: 0;
+		});
 
-        setTxt(
-            `${type.key}Total`,
-            totals[type.key].total
-        );
-    });
+		totals[type.key].total = levels.reduce(
+			(sum, level) => sum + totals[type.key][level],
+			0
+		);
+
+		setTxt(
+			`${type.key}Total`,
+			totals[type.key].total
+		);
+	});
+
 
     const grand = {
         NB: 0,
@@ -626,13 +633,29 @@ function generateNoMatrixPrompt() {
     const getTotal = (id) => document.getElementById(id)?.textContent || '0';
     const types = ['MCQ', 'TF', 'SHORT', 'FILL', 'SORT'];
 
-    types.forEach(type => {
-        ['NB', 'TH', 'VD', 'VDC'].forEach(level => {
-            const val = getVal(`${type.toLowerCase()}${level}`);
-            template = safeReplace(template, new RegExp(`\\[${type}_${level}\\]`, 'g'), val);
-        });
-        template = safeReplace(template, new RegExp(`\\[${type}_TONG\\]`, 'g'), getTotal(`${type.toLowerCase()}Total`));
-    });
+    const typeEnableMap = {
+		'MCQ': 'enableMCQ',
+		'TF': 'enableTF',
+		'SHORT': 'enableShort',
+		'FILL': 'enableFill',
+		'SORT': 'enableSort'
+	};
+
+	types.forEach(type => {
+		// Kiểm tra trạng thái checkbox
+		const enableCheckbox = document.getElementById(typeEnableMap[type]);
+		const isEnabled = enableCheckbox ? enableCheckbox.checked : true;
+
+		['NB', 'TH', 'VD', 'VDC'].forEach(level => {
+			// Nếu bỏ tích (disabled), gán ngầm giá trị là '0'
+			const val = isEnabled ? getVal(`${type.toLowerCase()}${level}`) : '0';
+			template = safeReplace(template, new RegExp(`\\[${type}_${level}\\]`, 'g'), val);
+		});
+
+		// Nếu bỏ tích, tổng số câu của dạng đó cũng là '0'
+		const totalVal = isEnabled ? getTotal(`${type.toLowerCase()}Total`) : '0';
+		template = safeReplace(template, new RegExp(`\\[${type}_TONG\\]`, 'g'), totalVal);
+	});
 
     template = safeReplace(template, /\[TONG_SO_CAU\]/g, getTotal('grandTotal'));
 
